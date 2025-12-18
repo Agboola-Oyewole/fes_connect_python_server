@@ -1,20 +1,20 @@
-# Use official Python slim image
+# ======= Base Image =======
 FROM python:3.11-slim
 
-# Set working directory
+# ======= Set working directory =======
 WORKDIR /app
 
-# Copy dependencies first
+# ======= Copy dependencies first =======
 COPY requirements.txt .
 
-# Install dependencies
+# ======= Install dependencies =======
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the rest of the code
+# ======= Copy the rest of your code =======
 COPY . .
 
-# Expose port 8080 (required by Cloud Run)
+# ======= Expose the port Cloud Run expects =======
 EXPOSE 8080
 
-# Run the app with uvicorn
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "${PORT}"]
+# ======= Use shell form to allow $PORT expansion =======
+CMD uvicorn main:app --host 0.0.0.0 --port $PORT
