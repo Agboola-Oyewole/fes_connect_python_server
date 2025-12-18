@@ -240,7 +240,8 @@ def send_email(req: EmailRequest):
     msg["Subject"] = req.title
     # Correctly format "FESConnect <your_email@example.com>"
     msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
-    msg["To"] = ", ".join(req.emails)
+    msg["To"] = os.getenv("MAIL_FROM")
+    msg["Bcc"] = ", ".join(req.emails)
 
     # Plain-text fallback
     raw_caption = req.caption
