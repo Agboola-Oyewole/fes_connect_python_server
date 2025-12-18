@@ -1,7 +1,6 @@
 import json
 import os
 import smtplib
-import subprocess
 import tempfile
 from email.message import EmailMessage
 from email.utils import formataddr
@@ -59,8 +58,6 @@ SUPPORTED_DIRECT = {
     ".webp": "image/webp",
 }
 
-CONVERT_TO_PDF = {".docx", ".pptx", ".txt"}  # optional, requires LibreOffice
-
 
 def download_file(url: str) -> Path:
     parsed = urlparse(url)
@@ -77,30 +74,6 @@ def download_file(url: str) -> Path:
     return Path(tmp.name)
 
 
-def convert_to_pdf(file_path: Path) -> Path:
-    """Requires LibreOffice installed and in PATH"""
-    out_dir = tempfile.mkdtemp()
-    subprocess.run(
-        [
-            "libreoffice",
-            "--headless",
-            "--convert-to",
-            "pdf",
-            "--outdir",
-            out_dir,
-            str(file_path),
-        ],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    pdf_files = list(Path(out_dir).glob("*.pdf"))
-    if not pdf_files:
-        raise RuntimeError("LibreOffice failed to convert file to PDF")
-
-    return pdf_files[0]
-
-
 def prepare_file(url: str) -> tuple[bytes, str]:
     file_path = download_file(url)
     ext = file_path.suffix.lower()
@@ -108,10 +81,6 @@ def prepare_file(url: str) -> tuple[bytes, str]:
     if ext in SUPPORTED_DIRECT:
         mime = SUPPORTED_DIRECT[ext]
         return file_path.read_bytes(), mime
-
-    if ext in CONVERT_TO_PDF:
-        pdf_path = convert_to_pdf(file_path)
-        return pdf_path.read_bytes(), "application/pdf"
 
     raise ValueError(f"Unsupported file type: {ext}")
 
