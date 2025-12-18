@@ -276,3 +276,11 @@ def send_email(req: EmailRequest):
         server.send_message(msg)
 
     return {"status": "emails_sent", "count": len(req.emails)}
+
+
+if __name__ == "__main__":
+    import os
+    import uvicorn
+
+    port = int(os.environ.get("PORT", 8080))
+    uvicorn.run("main:app", host="0.0.0.0", port=port)

@@ -16,5 +16,5 @@ COPY . .
 # ======= Expose the port Cloud Run expects =======
 EXPOSE 8080
 
-# ======= Run Uvicorn using the PORT env variable, default to 8080 =======
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "${PORT:-8080}"]
+# ======= Run Python main (handles PORT correctly) =======
+CMD ["python", "main.py"]
