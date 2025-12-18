@@ -243,12 +243,15 @@ def send_email(req: EmailRequest):
     msg["To"] = ", ".join(req.emails)
 
     # Plain-text fallback
-    msg.set_content(req.caption)
+    raw_caption = req.caption
+    html_caption = raw_caption.replace("\n", "<br/>")
+
+    msg.set_content(raw_caption)
 
     # HTML version
     html = build_announcement_email(
         title=req.title,
-        caption=req.caption
+        caption=html_caption
     )
     msg.add_alternative(html, subtype="html")
 
