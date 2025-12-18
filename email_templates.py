@@ -1,6 +1,7 @@
 def build_announcement_email(title: str, caption: str):
     LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=ce5028c4-9d0d-4f52-82d0-5e1055893cc0"
-
+    # Preprocess caption
+    safe_caption = caption.replace("\n", "<br/>")
     return f"""
 <!DOCTYPE html>
 <html>
@@ -38,7 +39,7 @@ def build_announcement_email(title: str, caption: str):
               </h1>
 
               <p style="color:#374151; font-size:15.5px; line-height:1.7;">
-                {caption.replace('\n', '<br/>')}
+                {safe_caption}
               </p>
 
 
