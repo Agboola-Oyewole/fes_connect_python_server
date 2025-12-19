@@ -25,9 +25,9 @@ GEMINI_KEY = os.getenv("GEMINI_API_KEY")
 if not GEMINI_KEY:
     raise RuntimeError("GEMINI_API_KEY missing")
 
-API_KEY = os.getenv("API_KEY")
+API_KEY = os.getenv("FES_CONNECT_API_KEY")
 if not API_KEY:
-    raise RuntimeError("API_KEY missing")
+    raise RuntimeError("FES_CONNECT_API_KEY missing")
 
 client = genai.Client(api_key=GEMINI_KEY)
 
