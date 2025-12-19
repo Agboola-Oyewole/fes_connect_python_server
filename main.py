@@ -14,7 +14,7 @@ from fastapi.security.api_key import APIKeyHeader
 from google import genai
 from pydantic import BaseModel
 
-from email_templates import build_announcement_email
+from email_templates import build_announcement_email, build_welcome_email
 
 # =========================================================
 # ENV + GEMINI CLIENT
@@ -59,7 +59,12 @@ class EmailRequest(BaseModel):
     caption: str
     emails: list[str]
     files: list[str] = []
-    type: str  # "announcement" | "welcome"
+    type: str  # "announcement"
+
+
+class WelcomeRequest(BaseModel):
+    email: str
+    username: str
 
 
 # =========================================================
@@ -247,7 +252,7 @@ Return JSON ONLY:
 
 
 # =========================================================
-# EMAIL SENDING
+# ANNOUNCEMENTS EMAIL SENDING
 # =========================================================
 @app.post("/send_mail", dependencies=[Security(verify_api_key)])
 def send_email(req: EmailRequest):
@@ -295,6 +300,31 @@ def send_email(req: EmailRequest):
         server.send_message(msg)
 
     return {"status": "emails_sent", "count": len(req.emails)}
+
+
+# =========================================================
+# WELCOME EMAIL SENDING
+# =========================================================
+@app.post("/welcome_mail", dependencies=[Security(verify_api_key)])
+def send_welcome_email(req: WelcomeRequest):
+    msg = EmailMessage()
+    msg["Subject"] = "Welcome to FES Connect!"
+    msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
+    msg["To"] = req.email
+
+    # HTML version
+    html = build_welcome_email(req.username)
+    msg.add_alternative(html, subtype="html")
+
+    # Plain-text fallback (optional)
+    msg.set_content(f"Welcome {req.username} to FES Connect! Check your email client to view this message.")
+
+    # Send email
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+        server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
+        server.send_message(msg)
+
+    return {"status": "welcome_email_sent", "email": req.email}
 
 
 if __name__ == "__main__":
