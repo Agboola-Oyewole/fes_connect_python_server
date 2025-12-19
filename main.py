@@ -256,50 +256,54 @@ Return JSON ONLY:
 # =========================================================
 @app.post("/send_mail", dependencies=[Security(verify_api_key)])
 def send_email(req: EmailRequest):
-    msg = EmailMessage()
-    msg["Subject"] = req.title
-    # Correctly format "FESConnect <your_email@example.com>"
-    msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
-    msg["To"] = os.getenv("MAIL_FROM")
-    msg["Bcc"] = ", ".join(req.emails)
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = req.title
+        # Correctly format "FESConnect <your_email@example.com>"
+        msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
+        msg["To"] = os.getenv("MAIL_FROM")
+        msg["Bcc"] = ", ".join(req.emails)
 
-    # Plain-text fallback
-    raw_caption = req.caption
-    html_caption = raw_caption.replace("\n", "<br/>")
+        # Plain-text fallback
+        raw_caption = req.caption
+        html_caption = raw_caption.replace("\n", "<br/>")
 
-    msg.set_content(raw_caption)
+        msg.set_content(raw_caption)
 
-    # Setting the title to all caps
-    title_caps = req.title.upper()
+        # Setting the title to all caps
+        title_caps = req.title.upper()
 
-    # HTML version
-    html = build_announcement_email(
-        title=title_caps,
-        caption=html_caption
-    )
-    msg.add_alternative(html, subtype="html")
-
-    # Attachments
-    for url in req.files:
-        file_bytes, mime = prepare_file(url)
-        maintype, subtype = mime.split("/")
-        filename = Path(urlparse(url).path).name
-
-        msg.add_attachment(
-            file_bytes,
-            maintype=maintype,
-            subtype=subtype,
-            filename=filename,
+        # HTML version
+        html = build_announcement_email(
+            title=title_caps,
+            caption=html_caption
         )
+        msg.add_alternative(html, subtype="html")
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-        server.login(
-            os.getenv("MAIL_USER"),
-            os.getenv("MAIL_PASSWORD")
-        )
-        server.send_message(msg)
+        # Attachments
+        for url in req.files:
+            file_bytes, mime = prepare_file(url)
+            maintype, subtype = mime.split("/")
+            filename = Path(urlparse(url).path).name
 
-    return {"status": "emails_sent", "count": len(req.emails)}
+            msg.add_attachment(
+                file_bytes,
+                maintype=maintype,
+                subtype=subtype,
+                filename=filename,
+            )
+
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(
+                os.getenv("MAIL_USER"),
+                os.getenv("MAIL_PASSWORD")
+            )
+            server.send_message(msg)
+
+        return {"status": "emails_sent", "count": len(req.emails)}
+    except Exception as e:
+        print("❌ Failed to send announcement email:", e)
+        return {"error": str(e)}
 
 
 # =========================================================
@@ -307,24 +311,29 @@ def send_email(req: EmailRequest):
 # =========================================================
 @app.post("/welcome_mail", dependencies=[Security(verify_api_key)])
 def send_welcome_email(req: WelcomeRequest):
-    msg = EmailMessage()
-    msg["Subject"] = "Welcome to FES Connect!"
-    msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
-    msg["To"] = req.email
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = "Welcome to FES Connect!"
+        msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
+        msg["To"] = req.email
 
-    # HTML version
-    html = build_welcome_email(req.username)
-    msg.add_alternative(html, subtype="html")
+        # Plain-text fallback first
+        msg.set_content(f"Welcome {req.username} to FES Connect! Check your email client to view this message.")
 
-    # Plain-text fallback (optional)
-    msg.set_content(f"Welcome {req.username} to FES Connect! Check your email client to view this message.")
+        # HTML version second
+        html = build_welcome_email(req.username)
+        msg.add_alternative(html, subtype="html")
 
-    # Send email
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-        server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
-        server.send_message(msg)
+        # Send email
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
+            server.send_message(msg)
 
-    return {"status": "welcome_email_sent", "email": req.email}
+        return {"status": "welcome_email_sent", "email": req.email}
+
+    except Exception as e:
+        print("❌ Failed to send welcome email:", e)
+        return {"error": str(e)}
 
 
 if __name__ == "__main__":
