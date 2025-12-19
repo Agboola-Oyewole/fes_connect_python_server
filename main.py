@@ -9,7 +9,8 @@ from urllib.parse import urlparse
 
 import requests
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Security, HTTPException, status
+from fastapi.security.api_key import APIKeyHeader
 from google import genai
 from pydantic import BaseModel
 
@@ -24,12 +25,26 @@ GEMINI_KEY = os.getenv("GEMINI_API_KEY")
 if not GEMINI_KEY:
     raise RuntimeError("GEMINI_API_KEY missing")
 
+API_KEY = os.getenv("API_KEY")
+if not API_KEY:
+    raise RuntimeError("API_KEY missing")
+
 client = genai.Client(api_key=GEMINI_KEY)
 
 # =========================================================
 # FASTAPI APP
 # =========================================================
 app = FastAPI(title="FES-Connect Gemini AI")
+
+api_key_header = APIKeyHeader(name="x-api-key", auto_error=False)
+
+
+def verify_api_key(api_key: str = Security(api_key_header)):
+    if api_key != API_KEY:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing API key",
+        )
 
 
 # =========================================================
@@ -119,7 +134,7 @@ def gemini_with_file(file_bytes: bytes, mime: str, prompt: str) -> dict:
 # =========================================================
 # HEALTH CHECK
 # =========================================================
-@app.get("/")
+@app.get("/", dependencies=[Security(verify_api_key)])
 def health():
     return {"status": "Gemini AI online"}
 
@@ -127,7 +142,7 @@ def health():
 # =========================================================
 # SUMMARY
 # =========================================================
-@app.post("/summary")
+@app.post("/summary", dependencies=[Security(verify_api_key)])
 def summary(req: FileRequest):
     try:
         file_bytes, mime = prepare_file(req.fileUrl)
@@ -162,7 +177,7 @@ Return STRICT JSON:
 # =========================================================
 # QUESTIONS
 # =========================================================
-@app.post("/questions")
+@app.post("/questions", dependencies=[Security(verify_api_key)])
 def questions(req: FileRequest):
     try:
         file_bytes, mime = prepare_file(req.fileUrl)
@@ -202,7 +217,7 @@ Return JSON ONLY:
 # =========================================================
 # ANSWERS
 # =========================================================
-@app.post("/answer")
+@app.post("/answer", dependencies=[Security(verify_api_key)])
 def answers(req: FileRequest):
     try:
         file_bytes, mime = prepare_file(req.fileUrl)
@@ -234,7 +249,7 @@ Return JSON ONLY:
 # =========================================================
 # EMAIL SENDING
 # =========================================================
-@app.post("/send_mail")
+@app.post("/send_mail", dependencies=[Security(verify_api_key)])
 def send_email(req: EmailRequest):
     msg = EmailMessage()
     msg["Subject"] = req.title
