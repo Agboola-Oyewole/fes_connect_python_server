@@ -8,9 +8,10 @@ def build_announcement_email(title: str, caption: str):
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>{title}</title>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,401,500,701,900&display=swap" rel="stylesheet">
 </head>
 
-<body style="margin:0; padding:0; background-color:#eef1f4; font-family:Arial, Helvetica, sans-serif;">
+<body style="margin:0; padding:0; background-color:#eef1f4; font-family: 'Satoshi', sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr>
       <td align="center" style="padding:40px 15px;">
@@ -33,9 +34,9 @@ def build_announcement_email(title: str, caption: str):
           <!-- Content -->
           <tr>
             <td style="padding:35px 32px;">
-              <h1 style="margin-top:0; margin-bottom: 30px; color:#111827; font-size:24px; font-weight:700;">
-                {title}
-              </h1>
+              <p style="margin:0; font-size:12px; letter-spacing:3px; color:#555;">
+                                            {title}
+                                        </p>
 
               <p style="color:#374151; font-size:15.5px; line-height:1.7;">
                 {caption}
@@ -45,7 +46,7 @@ def build_announcement_email(title: str, caption: str):
               <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;">
                 <tr>
                   <td style="background:#f9fafb; border-left:4px solid #000000; padding:14px;">
-                    <p style="margin:0; font-size:14px; color:#111827;">
+                    <p style="margin:0; font-size:14px; color:#111827; font-size: 12px;">
                       📎 Supporting documents (if any) are attached to this email.
                     </p>
                   </td>

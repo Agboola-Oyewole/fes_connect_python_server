@@ -249,9 +249,12 @@ def send_email(req: EmailRequest):
 
     msg.set_content(raw_caption)
 
+    # Setting the title to all caps
+    title_caps = req.title.upper()
+
     # HTML version
     html = build_announcement_email(
-        title=req.title,
+        title=title_caps,
         caption=html_caption
     )
     msg.add_alternative(html, subtype="html")
