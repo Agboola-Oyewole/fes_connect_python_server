@@ -1,7 +1,9 @@
 import json
 import os
+import random
 import smtplib
 import tempfile
+import time
 from email.message import EmailMessage
 from email.utils import formataddr
 from pathlib import Path
@@ -30,6 +32,8 @@ if not API_KEY:
     raise RuntimeError("FES_CONNECT_API_KEY missing")
 
 client = genai.Client(api_key=GEMINI_KEY)
+
+OTP_STORE = {}  # email -> {otp, expires_at}
 
 # =========================================================
 # FASTAPI APP
@@ -65,6 +69,15 @@ class EmailRequest(BaseModel):
 class WelcomeRequest(BaseModel):
     email: str
     username: str
+
+
+class SendOtpRequest(BaseModel):
+    email: str
+
+
+class VerifyOtpRequest(BaseModel):
+    email: str
+    otp: str
 
 
 # =========================================================
@@ -313,7 +326,7 @@ def send_email(req: EmailRequest):
 def send_welcome_email(req: WelcomeRequest):
     try:
         msg = EmailMessage()
-        msg["Subject"] = "Welcome to FES Connect!"
+        msg["Subject"] = "Welcome to FES Community!"
         msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
         msg["To"] = req.email
 
@@ -334,6 +347,59 @@ def send_welcome_email(req: WelcomeRequest):
     except Exception as e:
         print("❌ Failed to send welcome email:", e)
         return {"error": str(e)}
+
+
+@app.post("/send_email_otp", dependencies=[Security(verify_api_key)])
+def send_email_otp(req: SendOtpRequest):
+    try:
+        otp = str(random.randint(100000, 999999))
+        expires_at = time.time() + 300  # 5 minutes
+
+        OTP_STORE[req.email] = {
+            "otp": otp,
+            "expires_at": expires_at,
+        }
+
+        msg = EmailMessage()
+        msg["Subject"] = "Your FES Connect Verification Code"
+        msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
+        msg["To"] = req.email
+
+        msg.set_content(f"""
+Your verification code is:
+
+{otp}
+
+This code expires in 5 minutes.
+If you didn’t request this, ignore this email.
+""")
+
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
+            server.send_message(msg)
+
+        return {"status": "otp_sent"}
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/verify_email_otp", dependencies=[Security(verify_api_key)])
+def verify_email_otp(req: VerifyOtpRequest):
+    record = OTP_STORE.get(req.email)
+
+    if not record:
+        raise HTTPException(status_code=400, detail="OTP not found")
+
+    if time.time() > record["expires_at"]:
+        OTP_STORE.pop(req.email, None)
+        raise HTTPException(status_code=400, detail="OTP expired")
+
+    if record["otp"] != req.otp:
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+
+    OTP_STORE.pop(req.email, None)
+    return {"status": "verified"}
 
 
 if __name__ == "__main__":
