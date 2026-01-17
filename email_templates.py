@@ -67,7 +67,7 @@ def build_announcement_email(title: str, caption: str):
                 This announcement was sent via FES Connect.
               </p>
               <p style="margin:6px 0 0; font-size:12px; color:#9ca3af;">
-                © 2025 FES Connect · University of Lagos
+                © 2026 FES Connect · University of Lagos
               </p>
             </td>
           </tr>
@@ -145,7 +145,7 @@ def build_welcome_email(username: str):
                 This email was sent via FES Connect.
               </p>
               <p style="margin:6px 0 0; font-size:12px; color:#9ca3af;">
-                © 2025 FES Connect · University of Lagos
+                © 2026 FES Connect · University of Lagos
               </p>
             </td>
           </tr>

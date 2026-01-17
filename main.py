@@ -15,6 +15,8 @@ from fastapi import FastAPI, Security, HTTPException, status
 from fastapi.security.api_key import APIKeyHeader
 from google import genai
 from pydantic import BaseModel
+from sendgrid import SendGridAPIClient
+from sendgrid.helpers.mail import Mail, Email, To, Content
 
 from email_templates import build_announcement_email, build_welcome_email
 
@@ -30,6 +32,18 @@ if not GEMINI_KEY:
 API_KEY = os.getenv("FES_CONNECT_API_KEY")
 if not API_KEY:
     raise RuntimeError("FES_CONNECT_API_KEY missing")
+
+SENDGRID_FROM_EMAIL = os.getenv("SENDGRID_FROM_EMAIL")
+if not API_KEY:
+    raise RuntimeError("SENDGRID_FROM_EMAIL missing")
+
+SENDGRID_FROM_NAME = os.getenv("SENDGRID_FROM_NAME")
+if not API_KEY:
+    raise RuntimeError("SENDGRID_FROM_NAME missing")
+
+SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY")
+if not API_KEY:
+    raise RuntimeError("SENDGRID_API_KEY missing")
 
 client = genai.Client(api_key=GEMINI_KEY)
 
@@ -349,9 +363,118 @@ def send_welcome_email(req: WelcomeRequest):
         return {"error": str(e)}
 
 
+def build_otp_email_html(otp: str) -> str:
+    """Build professional HTML email for OTP"""
+    return f"""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Connect Verification</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f4f4f4;">
+    <table role="presentation" style="width: 100%; border-collapse: collapse; background-color: #f4f4f4;" cellpadding="0" cellspacing="0">
+        <tr>
+            <td align="center" style="padding: 40px 20px;">
+                <table role="presentation" style="max-width: 600px; width: 100%; border-collapse: collapse; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);" cellpadding="0" cellspacing="0">
+
+                    <!-- Header -->
+                    <tr>
+                        <td style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 40px 30px; text-align: center;">
+                            <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 700; letter-spacing: -0.5px;">
+                                Campus Connect
+                            </h1>
+                            <p style="margin: 8px 0 0; color: rgba(255, 255, 255, 0.9); font-size: 14px;">
+                                Email Verification
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Content -->
+                    <tr>
+                        <td style="padding: 40px 30px;">
+                            <h2 style="margin: 0 0 16px; color: #1a1a1a; font-size: 24px; font-weight: 600;">
+                                Verify Your Email
+                            </h2>
+                            <p style="margin: 0 0 24px; color: #666666; font-size: 16px; line-height: 1.6;">
+                                Use the verification code below to verify your email:
+                            </p>
+
+                            <!-- OTP Box -->
+                            <table role="presentation" style="width: 100%; border-collapse: collapse; margin: 30px 0;" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <td align="center">
+                                        <div style="display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px 40px; border-radius: 10px; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);">
+                                            <span style="font-size: 36px; font-weight: 700; color: #ffffff; letter-spacing: 8px; font-family: 'Courier New', monospace;">
+                                                {otp}
+                                            </span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Info Box -->
+                            <table role="presentation" style="width: 100%; border-collapse: collapse; margin: 30px 0; background-color: #f8f9fa; border-radius: 8px; padding: 20px;" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <td>
+                                        <p style="margin: 0 0 12px; color: #495057; font-size: 14px; line-height: 1.6;">
+                                            <strong>⏱️ Valid for 5 minutes</strong>
+                                        </p>
+                                        <p style="margin: 0; color: #6c757d; font-size: 13px; line-height: 1.5;">
+                                            If you didn't request this code, please ignore this email. Your account is secure.
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Security Notice -->
+                            <div style="margin-top: 30px; padding: 16px; background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">
+                                <p style="margin: 0; color: #856404; font-size: 13px; line-height: 1.5;">
+                                    <strong>🔒 Security Tip:</strong> Never share this code with anyone. Campus Connect staff will never ask for your verification code.
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="padding: 30px; background-color: #f8f9fa; text-align: center; border-top: 1px solid #e9ecef;">
+                            <p style="margin: 0 0 8px; color: #6c757d; font-size: 13px;">
+                                This is an automated message from Campus Connect
+                            </p>
+                            <p style="margin: 0; color: #adb5bd; font-size: 12px;">
+                                © 2026 Campus Connect. All rights reserved.
+                            </p>
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+"""
+
+
 @app.post("/send_email_otp", dependencies=[Security(verify_api_key)])
 def send_email_otp(req: SendOtpRequest):
     try:
+        # Validate SendGrid configuration
+        if not SENDGRID_API_KEY:
+            raise HTTPException(
+                status_code=500,
+                detail="SendGrid API key not configured"
+            )
+
+        if not SENDGRID_FROM_EMAIL:
+            raise HTTPException(
+                status_code=500,
+                detail="SendGrid from email not configured"
+            )
+
+        # Generate OTP
         otp = str(random.randint(100000, 999999))
         expires_at = time.time() + 300  # 5 minutes
 
@@ -360,28 +483,66 @@ def send_email_otp(req: SendOtpRequest):
             "expires_at": expires_at,
         }
 
-        msg = EmailMessage()
-        msg["Subject"] = "Your FES Connect Verification Code"
-        msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
-        msg["To"] = req.email
+        # Plain text version
+        plain_text = f"""
+FES CONNECT - EMAIL VERIFICATION
+================================
 
-        msg.set_content(f"""
 Your verification code is:
 
-{otp}
+    {otp}
 
 This code expires in 5 minutes.
-If you didn’t request this, ignore this email.
-""")
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
-            server.send_message(msg)
+If you didn't request this code, please ignore this email.
 
-        return {"status": "otp_sent"}
+---
+FES Connect Team
+© 2025 FES Connect. All rights reserved.
+        """
+
+        # Create SendGrid message
+        message = Mail(
+            from_email=Email(SENDGRID_FROM_EMAIL, SENDGRID_FROM_NAME),
+            to_emails=To(req.email),
+            subject="Your FES Connect Verification Code",
+            plain_text_content=Content("text/plain", plain_text),
+            html_content=Content("text/html", build_otp_email_html(otp))
+        )
+
+        # Send email via SendGrid
+        sg = SendGridAPIClient(SENDGRID_API_KEY)
+        response = sg.send(message)
+
+        print(f"✅ OTP sent to {req.email} via SendGrid")
+        print(f"   Status Code: {response.status_code}")
+        print(f"   OTP: {otp} (Debug only - remove in production)")
+
+        return {
+            "status": "otp_sent",
+            "email": req.email,
+            "message": "Verification code sent successfully"
+        }
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"❌ SendGrid Error: {e}")
+
+        # Provide helpful error messages
+        if "API key" in str(e).lower():
+            raise HTTPException(
+                status_code=500,
+                detail="SendGrid authentication failed. Check your API key."
+            )
+        elif "from email" in str(e).lower() or "verified" in str(e).lower():
+            raise HTTPException(
+                status_code=500,
+                detail="Sender email not verified in SendGrid. Please verify your sender identity."
+            )
+        else:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to send email: {str(e)}"
+            )
 
 
 @app.post("/verify_email_otp", dependencies=[Security(verify_api_key)])
@@ -389,17 +550,32 @@ def verify_email_otp(req: VerifyOtpRequest):
     record = OTP_STORE.get(req.email)
 
     if not record:
-        raise HTTPException(status_code=400, detail="OTP not found")
+        raise HTTPException(
+            status_code=400,
+            detail="OTP not found or expired"
+        )
 
     if time.time() > record["expires_at"]:
         OTP_STORE.pop(req.email, None)
-        raise HTTPException(status_code=400, detail="OTP expired")
+        raise HTTPException(
+            status_code=400,
+            detail="OTP expired. Please request a new code."
+        )
 
     if record["otp"] != req.otp:
-        raise HTTPException(status_code=400, detail="Invalid OTP")
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid OTP. Please check and try again."
+        )
 
+    # Success - remove OTP
     OTP_STORE.pop(req.email, None)
-    return {"status": "verified"}
+    print(f"✅ OTP verified successfully for {req.email}")
+
+    return {
+        "status": "verified",
+        "message": "Email verified successfully"
+    }
 
 
 if __name__ == "__main__":
