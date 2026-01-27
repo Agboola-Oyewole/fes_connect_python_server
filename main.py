@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail, Email, To, Content
 
-from email_templates import build_announcement_email, build_welcome_email
+from email_templates import build_announcement_email, build_welcome_email, build_marketplace_welcome_email
 
 # =========================================================
 # ENV + GEMINI CLIENT
@@ -83,6 +83,7 @@ class EmailRequest(BaseModel):
 class WelcomeRequest(BaseModel):
     email: str
     username: str
+    is_marketplace: bool = False  # Optional flag to determine email type
 
 
 class SendOtpRequest(BaseModel):
@@ -340,15 +341,24 @@ def send_email(req: EmailRequest):
 def send_welcome_email(req: WelcomeRequest):
     try:
         msg = EmailMessage()
-        msg["Subject"] = "Welcome to FES Community!"
+
+        # Determine subject and HTML based on marketplace flag
+        if req.is_marketplace:
+            msg["Subject"] = "Welcome to FES Marketplace!"
+            html = build_marketplace_welcome_email(req.username)
+            plain_text = f"Welcome {req.username} to FES Marketplace! Check your email client to view this message."
+        else:
+            msg["Subject"] = "Welcome to FES Community!"
+            html = build_welcome_email(req.username)
+            plain_text = f"Welcome {req.username} to FES Connect! Check your email client to view this message."
+
         msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
         msg["To"] = req.email
 
         # Plain-text fallback first
-        msg.set_content(f"Welcome {req.username} to FES Connect! Check your email client to view this message.")
+        msg.set_content(plain_text)
 
         # HTML version second
-        html = build_welcome_email(req.username)
         msg.add_alternative(html, subtype="html")
 
         # Send email
@@ -356,7 +366,12 @@ def send_welcome_email(req: WelcomeRequest):
             server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
             server.send_message(msg)
 
-        return {"status": "welcome_email_sent", "email": req.email}
+        email_type = "marketplace" if req.is_marketplace else "community"
+        return {
+            "status": "welcome_email_sent",
+            "email": req.email,
+            "type": email_type
+        }
 
     except Exception as e:
         print("❌ Failed to send welcome email:", e)
