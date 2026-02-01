@@ -18,7 +18,18 @@ from pydantic import BaseModel
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail, Email, To, Content
 
-from email_templates import build_announcement_email, build_welcome_email, build_marketplace_welcome_email
+from email_templates import (
+    build_announcement_email,
+    build_welcome_email,
+    build_marketplace_welcome_email,
+    build_id_submitted_email,
+    build_id_approved_email,
+    build_id_rejected_email,
+    build_proposal_created_email,
+    build_invite_sent_email,
+    build_invite_accepted_email,
+    build_invite_declined_email
+)
 
 # =========================================================
 # ENV + GEMINI CLIENT
@@ -34,15 +45,15 @@ if not API_KEY:
     raise RuntimeError("FES_CONNECT_API_KEY missing")
 
 SENDGRID_FROM_EMAIL = os.getenv("SENDGRID_FROM_EMAIL")
-if not API_KEY:
+if not SENDGRID_FROM_EMAIL:
     raise RuntimeError("SENDGRID_FROM_EMAIL missing")
 
 SENDGRID_FROM_NAME = os.getenv("SENDGRID_FROM_NAME")
-if not API_KEY:
+if not SENDGRID_FROM_NAME:
     raise RuntimeError("SENDGRID_FROM_NAME missing")
 
 SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY")
-if not API_KEY:
+if not SENDGRID_API_KEY:
     raise RuntimeError("SENDGRID_API_KEY missing")
 
 client = genai.Client(api_key=GEMINI_KEY)
@@ -84,6 +95,51 @@ class WelcomeRequest(BaseModel):
     email: str
     username: str
     is_marketplace: bool = False  # Optional flag to determine email type
+
+
+class IDSubmittedRequest(BaseModel):
+    admin_email: str
+    applicant_name: str
+    matric_no: str
+
+
+class IDApprovedRequest(BaseModel):
+    email: str
+    applicant_name: str
+
+
+class IDRejectedRequest(BaseModel):
+    email: str
+    applicant_name: str
+
+
+class ProposalCreatedRequest(BaseModel):
+    seller_email: str
+    seller_name: str
+    buyer_name: str
+    listing_title: str
+    price: str
+
+
+class InviteSentRequest(BaseModel):
+    freelancer_email: str
+    freelancer_name: str
+    client_name: str
+    job_title: str
+
+
+class InviteAcceptedRequest(BaseModel):
+    client_email: str
+    client_name: str
+    freelancer_name: str
+    job_title: str
+
+
+class InviteDeclinedRequest(BaseModel):
+    client_email: str
+    client_name: str
+    freelancer_name: str
+    job_title: str
 
 
 class SendOtpRequest(BaseModel):
@@ -344,11 +400,11 @@ def send_welcome_email(req: WelcomeRequest):
 
         # Determine subject and HTML based on marketplace flag
         if req.is_marketplace:
-            msg["Subject"] = "Welcome to FES Marketplace!"
+            msg["Subject"] = "Welcome to Campus Connect!"
             html = build_marketplace_welcome_email(req.username)
-            plain_text = f"Welcome {req.username} to FES Marketplace! Check your email client to view this message."
+            plain_text = f"Welcome {req.username} to Campus Connect! Check your email client to view this message."
         else:
-            msg["Subject"] = "Welcome to FES Community!"
+            msg["Subject"] = "Welcome to FES Connect!"
             html = build_welcome_email(req.username)
             plain_text = f"Welcome {req.username} to FES Connect! Check your email client to view this message."
 
@@ -377,6 +433,398 @@ def send_welcome_email(req: WelcomeRequest):
         print("❌ Failed to send welcome email:", e)
         return {"error": str(e)}
 
+
+# =========================================================
+# ID VERIFICATION EMAIL ENDPOINTS
+# =========================================================
+
+@app.post("/id_submitted_mail", dependencies=[Security(verify_api_key)])
+def send_id_submitted_email(req: IDSubmittedRequest):
+    """Send email to admin when a user submits their ID for verification"""
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = "🆔 New ID Verification Request"
+        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
+        msg["To"] = req.admin_email
+
+        # Plain-text fallback
+        plain_text = f"""
+Campus Connect - ID Verification Request
+
+A new student has submitted their ID for verification:
+
+Name: {req.applicant_name}
+Matric Number: {req.matric_no}
+Status: PENDING REVIEW
+
+Please review the submitted student ID and either approve or reject the verification request.
+
+---
+Campus Connect Admin Notification
+© 2026 Campus Connect · University of Lagos
+        """
+
+        html = build_id_submitted_email(req.applicant_name, req.matric_no)
+
+        msg.set_content(plain_text)
+        msg.add_alternative(html, subtype="html")
+
+        # Send email
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
+            server.send_message(msg)
+
+        print(f"✅ ID submission notification sent to admin for {req.applicant_name}")
+        return {
+            "status": "id_submitted_email_sent",
+            "admin_email": req.admin_email,
+            "applicant": req.applicant_name
+        }
+
+    except Exception as e:
+        print("❌ Failed to send ID submitted email:", e)
+        return {"error": str(e)}
+
+
+@app.post("/id_approved_mail", dependencies=[Security(verify_api_key)])
+def send_id_approved_email(req: IDApprovedRequest):
+    """Send email to applicant when their ID is approved"""
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = "✅ ID Verification Approved!"
+        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
+        msg["To"] = req.email
+
+        # Plain-text fallback
+        plain_text = f"""
+Congratulations, {req.applicant_name}!
+
+Your student ID has been successfully verified. You're now a verified seller on Campus Connect!
+
+What You Can Do Now:
+- Create Listings: Start listing your items for sale
+- Connect with Buyers: Use our secure messaging system
+- Build Your Reputation: Earn positive reviews
+
+Get started at: https://fes-marketplace.netlify.app/create-listing
+
+---
+Campus Connect
+© 2026 Campus Connect · University of Lagos
+        """
+
+        html = build_id_approved_email(req.applicant_name)
+
+        msg.set_content(plain_text)
+        msg.add_alternative(html, subtype="html")
+
+        # Send email
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
+            server.send_message(msg)
+
+        print(f"✅ ID approval email sent to {req.email}")
+        return {
+            "status": "id_approved_email_sent",
+            "email": req.email,
+            "applicant": req.applicant_name
+        }
+
+    except Exception as e:
+        print("❌ Failed to send ID approved email:", e)
+        return {"error": str(e)}
+
+
+@app.post("/id_rejected_mail", dependencies=[Security(verify_api_key)])
+def send_id_rejected_email(req: IDRejectedRequest):
+    """Send email to applicant when their ID is rejected"""
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = "⚠️ ID Verification Needs Attention"
+        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
+        msg["To"] = req.email
+
+        # Plain-text fallback
+        plain_text = f"""
+Hi {req.applicant_name},
+
+We couldn't verify your student ID at this time.
+
+Common Issues:
+- Photo quality may be blurry or unclear
+- Information not fully visible
+- Invalid or expired document
+
+How to Submit a Better Photo:
+1. Use good lighting
+2. Place ID on solid surface
+3. Ensure all text is clearly visible
+4. Take photo straight-on
+5. Include entire ID in frame
+
+Resubmit your ID at: https://fes-marketplace.netlify.app/profile/verification
+
+Need help? Contact: support@fesconnect.com
+
+---
+Campus Connect
+© 2026 Campus Connect · University of Lagos
+        """
+
+        html = build_id_rejected_email(req.applicant_name)
+
+        msg.set_content(plain_text)
+        msg.add_alternative(html, subtype="html")
+
+        # Send email
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
+            server.send_message(msg)
+
+        print(f"✅ ID rejection email sent to {req.email}")
+        return {
+            "status": "id_rejected_email_sent",
+            "email": req.email,
+            "applicant": req.applicant_name
+        }
+
+    except Exception as e:
+        print("❌ Failed to send ID rejected email:", e)
+        return {"error": str(e)}
+
+
+# =========================================================
+# PROPOSAL & INVITE EMAIL ENDPOINTS
+# =========================================================
+
+@app.post("/proposal_created_mail", dependencies=[Security(verify_api_key)])
+def send_proposal_created_email(req: ProposalCreatedRequest):
+    """Send email to seller when they receive a new proposal"""
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = "📨 New Proposal Received"
+        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
+        msg["To"] = req.seller_email
+
+        # Plain-text fallback
+        plain_text = f"""
+Campus Connect - New Proposal
+
+Hi {req.seller_name},
+
+You've received a new proposal from {req.buyer_name}!
+
+Listing: {req.listing_title}
+Proposed Price: ₦{req.price}
+
+Review the proposal and respond through the chat. You can accept, counter-offer, or decline.
+
+View Proposal: https://fes-marketplace.netlify.app/chats
+
+---
+Campus Connect
+© 2026 Campus Connect · University of Lagos
+        """
+
+        html = build_proposal_created_email(
+            req.seller_name,
+            req.buyer_name,
+            req.listing_title,
+            req.price
+        )
+
+        msg.set_content(plain_text)
+        msg.add_alternative(html, subtype="html")
+
+        # Send email
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
+            server.send_message(msg)
+
+        print(f"✅ Proposal notification sent to {req.seller_email}")
+        return {
+            "status": "proposal_email_sent",
+            "seller_email": req.seller_email,
+            "buyer": req.buyer_name
+        }
+
+    except Exception as e:
+        print("❌ Failed to send proposal email:", e)
+        return {"error": str(e)}
+
+
+@app.post("/invite_sent_mail", dependencies=[Security(verify_api_key)])
+def send_invite_sent_email(req: InviteSentRequest):
+    """Send email to freelancer when they receive a job invite"""
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = "💼 New Job Invite"
+        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
+        msg["To"] = req.freelancer_email
+
+        # Plain-text fallback
+        plain_text = f"""
+Campus Connect - New Job Invite
+
+Hi {req.freelancer_name},
+
+{req.client_name} invited you to a job!
+
+Job: {req.job_title}
+
+You were handpicked for this opportunity. Review the job details and accept or decline the invite.
+
+View Invite: https://fes-marketplace.netlify.app/jobs/invites
+
+Good luck!
+
+---
+Campus Connect
+© 2026 Campus Connect · University of Lagos
+        """
+
+        html = build_invite_sent_email(
+            req.freelancer_name,
+            req.client_name,
+            req.job_title
+        )
+
+        msg.set_content(plain_text)
+        msg.add_alternative(html, subtype="html")
+
+        # Send email
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
+            server.send_message(msg)
+
+        print(f"✅ Invite notification sent to {req.freelancer_email}")
+        return {
+            "status": "invite_email_sent",
+            "freelancer_email": req.freelancer_email,
+            "client": req.client_name
+        }
+
+    except Exception as e:
+        print("❌ Failed to send invite email:", e)
+        return {"error": str(e)}
+
+
+@app.post("/invite_accepted_mail", dependencies=[Security(verify_api_key)])
+def send_invite_accepted_email(req: InviteAcceptedRequest):
+    """Send email to client when freelancer accepts their invite"""
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = "🎉 Invite Accepted!"
+        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
+        msg["To"] = req.client_email
+
+        # Plain-text fallback
+        plain_text = f"""
+Campus Connect - Invite Accepted
+
+Great news, {req.client_name}!
+
+{req.freelancer_name} has accepted your job invite for "{req.job_title}"!
+
+What's Next:
+- Start communication to discuss project details
+- Set clear expectations on timeline and deliverables
+- Clarify payment terms
+
+View Job: https://fes-marketplace.netlify.app/jobs
+
+Wishing you a successful collaboration!
+
+---
+Campus Connect
+© 2026 Campus Connect · University of Lagos
+        """
+
+        html = build_invite_accepted_email(
+            req.client_name,
+            req.freelancer_name,
+            req.job_title
+        )
+
+        msg.set_content(plain_text)
+        msg.add_alternative(html, subtype="html")
+
+        # Send email
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
+            server.send_message(msg)
+
+        print(f"✅ Invite accepted notification sent to {req.client_email}")
+        return {
+            "status": "invite_accepted_email_sent",
+            "client_email": req.client_email,
+            "freelancer": req.freelancer_name
+        }
+
+    except Exception as e:
+        print("❌ Failed to send invite accepted email:", e)
+        return {"error": str(e)}
+
+
+@app.post("/invite_declined_mail", dependencies=[Security(verify_api_key)])
+def send_invite_declined_email(req: InviteDeclinedRequest):
+    """Send email to client when freelancer declines their invite"""
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = "📋 Invite Declined"
+        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
+        msg["To"] = req.client_email
+
+        # Plain-text fallback
+        plain_text = f"""
+Campus Connect - Invite Update
+
+Hi {req.client_name},
+
+{req.freelancer_name} has declined your job invite for "{req.job_title}".
+
+Don't worry! You can:
+- Find other qualified freelancers in our marketplace
+- Post your job publicly to receive applications
+
+Freelancers may decline for various reasons like schedule conflicts or skill mismatch. Keep searching for the perfect match!
+
+Find Freelancers: https://fes-marketplace.netlify.app/freelancers
+
+---
+Campus Connect
+© 2026 Campus Connect · University of Lagos
+        """
+
+        html = build_invite_declined_email(
+            req.client_name,
+            req.freelancer_name,
+            req.job_title
+        )
+
+        msg.set_content(plain_text)
+        msg.add_alternative(html, subtype="html")
+
+        # Send email
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
+            server.send_message(msg)
+
+        print(f"✅ Invite declined notification sent to {req.client_email}")
+        return {
+            "status": "invite_declined_email_sent",
+            "client_email": req.client_email,
+            "freelancer": req.freelancer_name
+        }
+
+    except Exception as e:
+        print("❌ Failed to send invite declined email:", e)
+        return {"error": str(e)}
+
+
+# =========================================================
+# OTP EMAIL
+# =========================================================
 
 def build_otp_email_html(otp: str) -> str:
     """Build professional HTML email for OTP"""
