@@ -83,7 +83,7 @@ def build_announcement_email(title: str, caption: str):
 
 
 def build_welcome_email(username: str):
-    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=c02a7274-8705-4516-88ef-a50687a90588"
+    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore-fes.png?alt=media&token=6e9f9d1b-db9a-4e01-9e18-1a7b12ddf681"
 
     return f"""
 <!DOCTYPE html>
@@ -161,7 +161,7 @@ def build_welcome_email(username: str):
 
 
 def build_marketplace_welcome_email(username: str):
-    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=ce5028c4-9d0d-4f52-82d0-5e1055893cc0"
+    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=c02a7274-8705-4516-88ef-a50687a90588"
 
     return f"""
 <!DOCTYPE html>
@@ -271,7 +271,7 @@ def build_marketplace_welcome_email(username: str):
               </table>
 
               <div style="text-align:center; margin-top:32px;">
-                <a href="https://fes-marketplace.netlify.app/" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
+                <a href="https://campusconnectsite.netlify.app/" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
                   Start Exploring Marketplace
                 </a>
               </div>
@@ -306,7 +306,7 @@ def build_marketplace_welcome_email(username: str):
 
 def build_id_submitted_email(applicant_name: str, matric_no: str):
     """Email template for admin when a user submits their ID for verification"""
-    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=ce5028c4-9d0d-4f52-82d0-5e1055893cc0"
+    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=c02a7274-8705-4516-88ef-a50687a90588"
 
     return f"""
 <!DOCTYPE html>
@@ -392,7 +392,7 @@ def build_id_submitted_email(applicant_name: str, matric_no: str):
               </table>
 
               <div style="text-align:center; margin-top:32px;">
-                <a href="https://fes-marketplace.netlify.app/admin/verifications" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
+                <a href="https://campusconnectsite.netlify.app/" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
                   Review ID Verification
                 </a>
               </div>
@@ -427,7 +427,7 @@ def build_id_submitted_email(applicant_name: str, matric_no: str):
 
 def build_id_approved_email(applicant_name: str):
     """Email template for applicant when their ID is approved"""
-    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=ce5028c4-9d0d-4f52-82d0-5e1055893cc0"
+    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=c02a7274-8705-4516-88ef-a50687a90588"
 
     return f"""
 <!DOCTYPE html>
@@ -559,7 +559,7 @@ def build_id_approved_email(applicant_name: str):
               </table>
 
               <div style="text-align:center; margin-top:32px;">
-                <a href="https://fes-marketplace.netlify.app/create-listing" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
+                <a href="https://campusconnectsite.netlify.app/" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
                   Create Your First Listing
                 </a>
               </div>
@@ -594,7 +594,7 @@ def build_id_approved_email(applicant_name: str):
 
 def build_id_rejected_email(applicant_name: str):
     """Email template for applicant when their ID is rejected"""
-    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=ce5028c4-9d0d-4f52-82d0-5e1055893cc0"
+    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=c02a7274-8705-4516-88ef-a50687a90588"
 
     return f"""
 <!DOCTYPE html>
@@ -727,7 +727,7 @@ def build_id_rejected_email(applicant_name: str):
               </table>
 
               <div style="text-align:center; margin-top:32px;">
-                <a href="https://fes-marketplace.netlify.app/profile/verification" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
+                <a href="https://campusconnectsite.netlify.app/" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
                   Resubmit Your ID
                 </a>
               </div>
@@ -762,7 +762,7 @@ def build_id_rejected_email(applicant_name: str):
 
 def build_proposal_created_email(seller_name: str, buyer_name: str, listing_title: str, price: str):
     """Email template for seller when they receive a new proposal"""
-    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=ce5028c4-9d0d-4f52-82d0-5e1055893cc0"
+    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=c02a7274-8705-4516-88ef-a50687a90588"
 
     return f"""
 <!DOCTYPE html>
@@ -858,7 +858,7 @@ def build_proposal_created_email(seller_name: str, buyer_name: str, listing_titl
               </table>
 
               <div style="text-align:center; margin-top:32px;">
-                <a href="https://fes-marketplace.netlify.app/chats" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
+                <a href="https://campusconnectsite.netlify.app/" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
                   View Proposal
                 </a>
               </div>
@@ -893,7 +893,7 @@ def build_proposal_created_email(seller_name: str, buyer_name: str, listing_titl
 
 def build_invite_sent_email(freelancer_name: str, client_name: str, job_title: str):
     """Email template for freelancer when they receive a job invite"""
-    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=ce5028c4-9d0d-4f52-82d0-5e1055893cc0"
+    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=c02a7274-8705-4516-88ef-a50687a90588"
 
     return f"""
 <!DOCTYPE html>
@@ -1019,7 +1019,7 @@ def build_invite_sent_email(freelancer_name: str, client_name: str, job_title: s
               </table>
 
               <div style="text-align:center; margin-top:32px;">
-                <a href="https://fes-marketplace.netlify.app/jobs/invites" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
+                <a href="https://campusconnectsite.netlify.app/" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
                   View Invite
                 </a>
               </div>
@@ -1054,7 +1054,7 @@ def build_invite_sent_email(freelancer_name: str, client_name: str, job_title: s
 
 def build_invite_accepted_email(client_name: str, freelancer_name: str, job_title: str):
     """Email template for client when freelancer accepts their invite"""
-    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=ce5028c4-9d0d-4f52-82d0-5e1055893cc0"
+    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=c02a7274-8705-4516-88ef-a50687a90588"
 
     return f"""
 <!DOCTYPE html>
@@ -1180,7 +1180,7 @@ def build_invite_accepted_email(client_name: str, freelancer_name: str, job_titl
               </table>
 
               <div style="text-align:center; margin-top:32px;">
-                <a href="https://fes-marketplace.netlify.app/jobs" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
+                <a href="https://campusconnectsite.netlify.app/" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
                   View Job Details
                 </a>
               </div>
@@ -1215,7 +1215,7 @@ def build_invite_accepted_email(client_name: str, freelancer_name: str, job_titl
 
 def build_invite_declined_email(client_name: str, freelancer_name: str, job_title: str):
     """Email template for client when freelancer declines their invite"""
-    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=ce5028c4-9d0d-4f52-82d0-5e1055893cc0"
+    LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/fesconnecthub-site.firebasestorage.app/o/app_file%2Fic_launcher-playstore.png?alt=media&token=c02a7274-8705-4516-88ef-a50687a90588"
 
     return f"""
 <!DOCTYPE html>
@@ -1352,7 +1352,7 @@ def build_invite_declined_email(client_name: str, freelancer_name: str, job_titl
               </table>
 
               <div style="text-align:center; margin-top:32px;">
-                <a href="https://fes-marketplace.netlify.app/freelancers" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
+                <a href="https://campusconnectsite.netlify.app/" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
                   Find Other Freelancers
                 </a>
               </div>
