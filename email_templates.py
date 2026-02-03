@@ -201,7 +201,7 @@ def build_marketplace_welcome_email(username: str):
               </h2>
 
               <p style="color:#374151; font-size:15px; line-height:1.7; text-align:center; margin-top:16px;">
-                You've successfully joined the <strong>Campus Connect</strong> – your trusted platform for buying and selling within the University of Lagos community.
+                You've successfully joined <strong>Campus Connect</strong> – your campus marketplace reimagined. Buy, sell, and connect with fellow students in a safe, simple, and seamless way.
               </p>
 
               <!-- Feature Cards -->
@@ -211,9 +211,9 @@ def build_marketplace_welcome_email(username: str):
                     <div style="display:flex; align-items:start;">
                       <span style="font-size:24px; margin-right:12px;">🛍️</span>
                       <div>
-                        <h3 style="margin:0 0 6px; font-size:16px; color:#111827;">Browse Items</h3>
+                        <h3 style="margin:0 0 6px; font-size:16px; color:#111827;">Browse Marketplace</h3>
                         <p style="margin:0; font-size:14px; color:#6b7280; line-height:1.5;">
-                          Discover books, electronics, fashion, and more from verified students and faculty.
+                          Discover textbooks, electronics, furniture, clothing, sports equipment, and more from verified students and faculty members.
                         </p>
                       </div>
                     </div>
@@ -225,11 +225,43 @@ def build_marketplace_welcome_email(username: str):
                 <tr>
                   <td style="padding:16px; background:#f9fafb; border-radius:8px; margin-bottom:12px;">
                     <div style="display:flex; align-items:start;">
-                      <span style="font-size:24px; margin-right:12px;">💼</span>
+                      <span style="font-size:24px; margin-right:12px;">💰</span>
                       <div>
-                        <h3 style="margin:0 0 6px; font-size:16px; color:#111827;">Sell Your Items</h3>
+                        <h3 style="margin:0 0 6px; font-size:16px; color:#111827;">List Items Easily</h3>
                         <p style="margin:0; font-size:14px; color:#6b7280; line-height:1.5;">
-                          List items for sale and connect with buyers in your university community.
+                          Snap a photo, set your price, and your listing is live. Selling has never been this simple.
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;">
+                <tr>
+                  <td style="padding:16px; background:#f9fafb; border-radius:8px; margin-bottom:12px;">
+                    <div style="display:flex; align-items:start;">
+                      <span style="font-size:24px; margin-right:12px;">💬</span>
+                      <div>
+                        <h3 style="margin:0 0 6px; font-size:16px; color:#111827;">Secure Messaging</h3>
+                        <p style="margin:0; font-size:14px; color:#6b7280; line-height:1.5;">
+                          Chat directly with buyers and sellers through our built-in messaging system. Negotiate prices and arrange meetups all in one place.
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;">
+                <tr>
+                  <td style="padding:16px; background:#f9fafb; border-radius:8px; margin-bottom:12px;">
+                    <div style="display:flex; align-items:start;">
+                      <span style="font-size:24px; margin-right:12px;">🔒</span>
+                      <div>
+                        <h3 style="margin:0 0 6px; font-size:16px; color:#111827;">Verified Users Only</h3>
+                        <p style="margin:0; font-size:14px; color:#6b7280; line-height:1.5;">
+                          Trade with confidence. All users are verified members of your university community using their student email.
                         </p>
                       </div>
                     </div>
@@ -241,11 +273,11 @@ def build_marketplace_welcome_email(username: str):
                 <tr>
                   <td style="padding:16px; background:#f9fafb; border-radius:8px;">
                     <div style="display:flex; align-items:start;">
-                      <span style="font-size:24px; margin-right:12px;">🔒</span>
+                      <span style="font-size:24px; margin-right:12px;">⭐</span>
                       <div>
-                        <h3 style="margin:0 0 6px; font-size:16px; color:#111827;">Safe & Secure</h3>
+                        <h3 style="margin:0 0 6px; font-size:16px; color:#111827;">Build Your Reputation</h3>
                         <p style="margin:0; font-size:14px; color:#6b7280; line-height:1.5;">
-                          Verified users, secure messaging, and trusted transactions within your campus.
+                          Our transparent rating and review system helps you build trust. A good rating helps other students trust you for future trades.
                         </p>
                       </div>
                     </div>
@@ -261,14 +293,16 @@ def build_marketplace_welcome_email(username: str):
                       💡 Quick Start Tips
                     </h3>
                     <ul style="margin:0; padding-left:20px; color:#78350f; font-size:14px; line-height:1.8;">
-                      <li>Complete your profile to build trust</li>
-                      <li>Upload clear photos when listing items</li>
-                      <li>Use our secure chat to communicate with buyers/sellers</li>
-                      <li>Meet in safe, public locations on campus</li>
+                      <li>Complete your profile to build trust with other students</li>
+                      <li>Upload clear, well-lit photos when listing items</li>
+                      <li>Be responsive and honest in your communications</li>
+                      <li>Arrange meetups in safe, public locations on campus during daytime</li>
+                      <li>Always bring a friend if possible and trust your instincts</li>
                     </ul>
                   </td>
                 </tr>
               </table>
+
 
               <div style="text-align:center; margin-top:32px;">
                 <a href="https://campusconnectsite.netlify.app/" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
@@ -277,7 +311,8 @@ def build_marketplace_welcome_email(username: str):
               </div>
 
               <p style="color:#9ca3af; font-size:13px; text-align:center; margin-top:24px; line-height:1.6;">
-                Need help? Contact us at <a href="mailto:support@fesconnect.com" style="color:#000000; text-decoration:none;">support@fesconnect.com</a>
+                Campus Connect is completely free to use – no listing fees, transaction fees, or hidden charges. <br/>
+                Need help? Email us at <a href="mailto:fesconnectapp@gmail.com" style="color:#000000; text-decoration:none;">fesconnectapp@gmail.com</a>
               </p>
             </td>
           </tr>
@@ -286,10 +321,10 @@ def build_marketplace_welcome_email(username: str):
           <tr>
             <td style="padding:22px; text-align:center; background:#fafafa; border-top:1px solid #e5e7eb;">
               <p style="margin:0; font-size:12px; color:#6b7280;">
-                This email was sent via Campus Connect
+                Your Campus Marketplace Reimagined
               </p>
               <p style="margin:6px 0 0; font-size:12px; color:#9ca3af;">
-                © 2026 FES Connect · University of Lagos
+                © 2026 Campus Connect · Built by students, for students
               </p>
             </td>
           </tr>
@@ -701,7 +736,7 @@ def build_id_rejected_email(applicant_name: str):
                       <span style="font-size:20px; margin-right:12px;">✅</span>
                       <strong style="color:#111827; font-size:15px;">Invalid Document</strong>
                       <p style="margin:8px 0 0; font-size:14px; color:#6b7280; line-height:1.5;">
-                        Please ensure you're uploading a valid University of Lagos student ID.
+                        Please ensure you're uploading a valid University student ID.
                       </p>
                     </div>
                   </td>
