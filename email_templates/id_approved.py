@@ -1,0 +1,186 @@
+from .constants import CAMPUS_CONNECT_LOGO_URL
+
+
+def build_id_approved_email(applicant_name: str) -> str:
+    """Email template for applicant when their ID is approved"""
+    return f"""
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ID Verification Approved</title>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,401,500,701,900&display=swap" rel="stylesheet">
+</head>
+
+<body style="margin:0; padding:0; background-color:#f5f5f5; font-family:'Satoshi', sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td align="center" style="padding:40px 15px;">
+
+        <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 6px 18px rgba(0,0,0,0.08);">
+
+          <!-- Brand Header -->
+          <tr>
+            <td align="center" style="background:#000000; padding:24px;">
+              <img
+                src="{CAMPUS_CONNECT_LOGO_URL}"
+                alt="Campus Connect"
+                width="60"
+                height="60"
+                style="display:block; border-radius:15px;"
+              />
+            </td>
+          </tr>
+
+          <!-- Main Content -->
+          <tr>
+            <td style="padding:35px 32px;">
+              <!-- Success Icon -->
+              <div style="text-align:center; margin-bottom:24px;">
+                <div style="display:inline-block; background:#dcfce7; width:80px; height:80px; border-radius:50%; position:relative;">
+                  <span style="font-size:48px; line-height:80px;">✅</span>
+                </div>
+              </div>
+
+              <h2 style="margin:0; font-size:22px; color:#111827; text-align:center;">
+                Congratulations, {applicant_name}!
+              </h2>
+
+              <p style="color:#374151; font-size:15px; line-height:1.7; text-align:center; margin-top:16px;">
+                Your student ID has been successfully verified. You're now a <strong>verified seller</strong> on Campus Connect!
+              </p>
+
+              <!-- Status Card -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px; background:#dcfce7; border-radius:8px; border-left:4px solid #16a34a;">
+                <tr>
+                  <td style="padding:20px; text-align:center;">
+                    <p style="margin:0; color:#166534; font-size:16px; font-weight:600;">
+                      🎉 Verification Status: APPROVED
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- What's Next Section -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;">
+                <tr>
+                  <td>
+                    <h3 style="margin:0 0 16px; font-size:18px; color:#111827;">
+                      What You Can Do Now:
+                    </h3>
+                  </td>
+                </tr>
+              </table>
+
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;">
+                <tr>
+                  <td style="padding:16px; background:#f9fafb; border-radius:8px; margin-bottom:12px;">
+                    <div>
+                      <span style="font-size:24px; margin-right:12px;">📝</span>
+                      <strong style="color:#111827; font-size:15px;">Create Listings</strong>
+                      <p style="margin:8px 0 0; font-size:14px; color:#6b7280; line-height:1.5;">
+                        Start listing your items for sale and reach thousands of students on campus.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;">
+                <tr>
+                  <td style="padding:16px; background:#f9fafb; border-radius:8px; margin-bottom:12px;">
+                    <div>
+                      <span style="font-size:24px; margin-right:12px;">💬</span>
+                      <strong style="color:#111827; font-size:15px;">Connect with Buyers</strong>
+                      <p style="margin:8px 0 0; font-size:14px; color:#6b7280; line-height:1.5;">
+                        Use our secure messaging system to communicate with interested buyers.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;">
+                <tr>
+                  <td style="padding:16px; background:#f9fafb; border-radius:8px;">
+                    <div>
+                      <span style="font-size:24px; margin-right:12px;">⭐</span>
+                      <strong style="color:#111827; font-size:15px;">Build Your Reputation</strong>
+                      <p style="margin:8px 0 0; font-size:14px; color:#6b7280; line-height:1.5;">
+                        Earn positive reviews and become a trusted seller in the community.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Tips Box -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px; background:#fffbeb; border-radius:8px; border-left:4px solid #f59e0b;">
+                <tr>
+                  <td style="padding:16px;">
+                    <h4 style="margin:0 0 12px; color:#92400e; font-size:15px;">
+                      💡 Pro Seller Tips
+                    </h4>
+                    <ul style="margin:0; padding-left:20px; color:#78350f; font-size:14px; line-height:1.8;">
+                      <li>Take clear, well-lit photos of your items</li>
+                      <li>Write detailed, honest descriptions</li>
+                      <li>Set fair, competitive prices</li>
+                      <li>Respond quickly to buyer inquiries</li>
+                    </ul>
+                  </td>
+                </tr>
+              </table>
+
+              <div style="text-align:center; margin-top:32px;">
+                <a href="https://campusconnectsite.netlify.app/" style="background:#000000; color:#ffffff; padding:14px 32px; text-decoration:none; border-radius:8px; font-weight:600; display:inline-block; font-size:15px;">
+                  Create Your First Listing
+                </a>
+              </div>
+
+              <p style="color:#9ca3af; font-size:13px; text-align:center; margin-top:24px; line-height:1.6;">
+                Questions? Contact us at <a href="mailto:support@fesconnect.com" style="color:#000000; text-decoration:none;">support@fesconnect.com</a>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:22px; text-align:center; background:#fafafa; border-top:1px solid #e5e7eb;">
+              <p style="margin:0; font-size:12px; color:#6b7280;">
+                This email was sent via Campus Connect
+              </p>
+              <p style="margin:6px 0 0; font-size:12px; color:#9ca3af;">
+                © 2026 Campus Connect · University of Lagos
+              </p>
+            </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+"""
+
+
+def build_id_approved_text(applicant_name: str) -> str:
+    """Plain-text fallback for build_id_approved_email"""
+    return f"""
+Congratulations, {applicant_name}!
+
+Your student ID has been successfully verified. You're now a verified seller on Campus Connect!
+
+What You Can Do Now:
+- Create Listings: Start listing your items for sale
+- Connect with Buyers: Use our secure messaging system
+- Build Your Reputation: Earn positive reviews
+
+Get started at: https://fes-marketplace.netlify.app/create-listing
+
+---
+Campus Connect
+© 2026 Campus Connect · University of Lagos
+"""

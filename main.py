@@ -1,11 +1,8 @@
 import json
 import os
-import random
-import smtplib
+import secrets
 import tempfile
 import time
-from email.message import EmailMessage
-from email.utils import formataddr
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -15,49 +12,54 @@ from fastapi import FastAPI, Security, HTTPException, status
 from fastapi.security.api_key import APIKeyHeader
 from google import genai
 from pydantic import BaseModel
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail, Email, To, Content
 
 from email_templates import (
     build_announcement_email,
     build_welcome_email,
+    build_welcome_text,
     build_marketplace_welcome_email,
+    build_marketplace_welcome_text,
     build_id_submitted_email,
+    build_id_submitted_text,
     build_id_approved_email,
+    build_id_approved_text,
     build_id_rejected_email,
+    build_id_rejected_text,
     build_proposal_created_email,
+    build_proposal_created_text,
     build_invite_sent_email,
+    build_invite_sent_text,
     build_invite_accepted_email,
-    build_invite_declined_email
+    build_invite_accepted_text,
+    build_invite_declined_email,
+    build_invite_declined_text,
+    build_otp_email,
+    build_otp_text,
 )
+from mailer import CAMPUS_CONNECT, FES_CONNECT, send_sendgrid_email, send_smtp_email
 
 # =========================================================
 # ENV + GEMINI CLIENT
 # =========================================================
 load_dotenv()
 
-GEMINI_KEY = os.getenv("GEMINI_API_KEY")
-if not GEMINI_KEY:
-    raise RuntimeError("GEMINI_API_KEY missing")
+REQUIRED_ENV = (
+    "GEMINI_API_KEY",
+    "FES_CONNECT_API_KEY",
+    "SENDGRID_API_KEY",
+    "SENDGRID_FROM_EMAIL",
+    "SENDGRID_FROM_NAME",
+)
+for _name in REQUIRED_ENV:
+    if not os.getenv(_name):
+        raise RuntimeError(f"{_name} missing")
 
-API_KEY = os.getenv("FES_CONNECT_API_KEY")
-if not API_KEY:
-    raise RuntimeError("FES_CONNECT_API_KEY missing")
-
-SENDGRID_FROM_EMAIL = os.getenv("SENDGRID_FROM_EMAIL")
-if not SENDGRID_FROM_EMAIL:
-    raise RuntimeError("SENDGRID_FROM_EMAIL missing")
-
-SENDGRID_FROM_NAME = os.getenv("SENDGRID_FROM_NAME")
-if not SENDGRID_FROM_NAME:
-    raise RuntimeError("SENDGRID_FROM_NAME missing")
-
-SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY")
-if not SENDGRID_API_KEY:
-    raise RuntimeError("SENDGRID_API_KEY missing")
+GEMINI_KEY = os.environ["GEMINI_API_KEY"]
+API_KEY = os.environ["FES_CONNECT_API_KEY"]
 
 client = genai.Client(api_key=GEMINI_KEY)
 
+OTP_TTL_SECONDS = 300  # 5 minutes
 OTP_STORE = {}  # email -> {otp, expires_at}
 
 # =========================================================
@@ -341,48 +343,22 @@ Return JSON ONLY:
 @app.post("/send_mail", dependencies=[Security(verify_api_key)])
 def send_email(req: EmailRequest):
     try:
-        msg = EmailMessage()
-        msg["Subject"] = req.title
-        # Correctly format "FESConnect <your_email@example.com>"
-        msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
-        msg["To"] = os.getenv("MAIL_FROM")
-        msg["Bcc"] = ", ".join(req.emails)
-
-        # Plain-text fallback
-        raw_caption = req.caption
-        html_caption = raw_caption.replace("\n", "<br/>")
-
-        msg.set_content(raw_caption)
-
-        # Setting the title to all caps
-        title_caps = req.title.upper()
-
-        # HTML version
-        html = build_announcement_email(
-            title=title_caps,
-            caption=html_caption
-        )
-        msg.add_alternative(html, subtype="html")
-
-        # Attachments
+        attachments = []
         for url in req.files:
             file_bytes, mime = prepare_file(url)
-            maintype, subtype = mime.split("/")
-            filename = Path(urlparse(url).path).name
+            attachments.append((file_bytes, mime, Path(urlparse(url).path).name))
 
-            msg.add_attachment(
-                file_bytes,
-                maintype=maintype,
-                subtype=subtype,
-                filename=filename,
-            )
-
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(
-                os.getenv("MAIL_USER"),
-                os.getenv("MAIL_PASSWORD")
-            )
-            server.send_message(msg)
+        send_smtp_email(
+            bcc=req.emails,
+            subject=req.title,
+            sender_name=FES_CONNECT,
+            plain_text=req.caption,
+            html=build_announcement_email(
+                title=req.title.upper(),
+                caption=req.caption.replace("\n", "<br/>"),
+            ),
+            attachments=attachments,
+        )
 
         return {"status": "emails_sent", "count": len(req.emails)}
     except Exception as e:
@@ -396,31 +372,22 @@ def send_email(req: EmailRequest):
 @app.post("/welcome_mail", dependencies=[Security(verify_api_key)])
 def send_welcome_email(req: WelcomeRequest):
     try:
-        msg = EmailMessage()
-
-        # Determine subject and HTML based on marketplace flag
         if req.is_marketplace:
-            msg["Subject"] = "Welcome to Campus Connect!"
-            html = build_marketplace_welcome_email(req.username)
-            plain_text = f"Welcome {req.username} to Campus Connect! Check your email client to view this message."
+            send_smtp_email(
+                to=req.email,
+                subject="Welcome to Campus Connect!",
+                sender_name=CAMPUS_CONNECT,
+                plain_text=build_marketplace_welcome_text(req.username),
+                html=build_marketplace_welcome_email(req.username),
+            )
         else:
-            msg["Subject"] = "Welcome to FES Connect!"
-            html = build_welcome_email(req.username)
-            plain_text = f"Welcome {req.username} to FES Connect! Check your email client to view this message."
-
-        msg["From"] = formataddr(("FES Connect", os.getenv("MAIL_FROM")))
-        msg["To"] = req.email
-
-        # Plain-text fallback first
-        msg.set_content(plain_text)
-
-        # HTML version second
-        msg.add_alternative(html, subtype="html")
-
-        # Send email
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
-            server.send_message(msg)
+            send_smtp_email(
+                to=req.email,
+                subject="Welcome to FES Connect!",
+                sender_name=FES_CONNECT,
+                plain_text=build_welcome_text(req.username),
+                html=build_welcome_email(req.username),
+            )
 
         email_type = "marketplace" if req.is_marketplace else "community"
         return {
@@ -442,37 +409,13 @@ def send_welcome_email(req: WelcomeRequest):
 def send_id_submitted_email(req: IDSubmittedRequest):
     """Send email to admin when a user submits their ID for verification"""
     try:
-        msg = EmailMessage()
-        msg["Subject"] = "🆔 New ID Verification Request"
-        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
-        msg["To"] = req.admin_email
-
-        # Plain-text fallback
-        plain_text = f"""
-Campus Connect - ID Verification Request
-
-A new student has submitted their ID for verification:
-
-Name: {req.applicant_name}
-Matric Number: {req.matric_no}
-Status: PENDING REVIEW
-
-Please review the submitted student ID and either approve or reject the verification request.
-
----
-Campus Connect Admin Notification
-© 2026 Campus Connect · University of Lagos
-        """
-
-        html = build_id_submitted_email(req.applicant_name, req.matric_no)
-
-        msg.set_content(plain_text)
-        msg.add_alternative(html, subtype="html")
-
-        # Send email
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
-            server.send_message(msg)
+        send_smtp_email(
+            to=req.admin_email,
+            subject="🆔 New ID Verification Request",
+            sender_name=CAMPUS_CONNECT,
+            plain_text=build_id_submitted_text(req.applicant_name, req.matric_no),
+            html=build_id_submitted_email(req.applicant_name, req.matric_no),
+        )
 
         print(f"✅ ID submission notification sent to admin for {req.applicant_name}")
         return {
@@ -490,38 +433,13 @@ Campus Connect Admin Notification
 def send_id_approved_email(req: IDApprovedRequest):
     """Send email to applicant when their ID is approved"""
     try:
-        msg = EmailMessage()
-        msg["Subject"] = "✅ ID Verification Approved!"
-        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
-        msg["To"] = req.email
-
-        # Plain-text fallback
-        plain_text = f"""
-Congratulations, {req.applicant_name}!
-
-Your student ID has been successfully verified. You're now a verified seller on Campus Connect!
-
-What You Can Do Now:
-- Create Listings: Start listing your items for sale
-- Connect with Buyers: Use our secure messaging system
-- Build Your Reputation: Earn positive reviews
-
-Get started at: https://fes-marketplace.netlify.app/create-listing
-
----
-Campus Connect
-© 2026 Campus Connect · University of Lagos
-        """
-
-        html = build_id_approved_email(req.applicant_name)
-
-        msg.set_content(plain_text)
-        msg.add_alternative(html, subtype="html")
-
-        # Send email
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
-            server.send_message(msg)
+        send_smtp_email(
+            to=req.email,
+            subject="✅ ID Verification Approved!",
+            sender_name=CAMPUS_CONNECT,
+            plain_text=build_id_approved_text(req.applicant_name),
+            html=build_id_approved_email(req.applicant_name),
+        )
 
         print(f"✅ ID approval email sent to {req.email}")
         return {
@@ -539,47 +457,13 @@ Campus Connect
 def send_id_rejected_email(req: IDRejectedRequest):
     """Send email to applicant when their ID is rejected"""
     try:
-        msg = EmailMessage()
-        msg["Subject"] = "⚠️ ID Verification Needs Attention"
-        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
-        msg["To"] = req.email
-
-        # Plain-text fallback
-        plain_text = f"""
-Hi {req.applicant_name},
-
-We couldn't verify your student ID at this time.
-
-Common Issues:
-- Photo quality may be blurry or unclear
-- Information not fully visible
-- Invalid or expired document
-
-How to Submit a Better Photo:
-1. Use good lighting
-2. Place ID on solid surface
-3. Ensure all text is clearly visible
-4. Take photo straight-on
-5. Include entire ID in frame
-
-Resubmit your ID at: https://fes-marketplace.netlify.app/profile/verification
-
-Need help? Contact: support@fesconnect.com
-
----
-Campus Connect
-© 2026 Campus Connect · University of Lagos
-        """
-
-        html = build_id_rejected_email(req.applicant_name)
-
-        msg.set_content(plain_text)
-        msg.add_alternative(html, subtype="html")
-
-        # Send email
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
-            server.send_message(msg)
+        send_smtp_email(
+            to=req.email,
+            subject="⚠️ ID Verification Needs Attention",
+            sender_name=CAMPUS_CONNECT,
+            plain_text=build_id_rejected_text(req.applicant_name),
+            html=build_id_rejected_email(req.applicant_name),
+        )
 
         print(f"✅ ID rejection email sent to {req.email}")
         return {
@@ -601,45 +485,14 @@ Campus Connect
 def send_proposal_created_email(req: ProposalCreatedRequest):
     """Send email to seller when they receive a new proposal"""
     try:
-        msg = EmailMessage()
-        msg["Subject"] = "📨 New Proposal Received"
-        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
-        msg["To"] = req.seller_email
-
-        # Plain-text fallback
-        plain_text = f"""
-Campus Connect - New Proposal
-
-Hi {req.seller_name},
-
-You've received a new proposal from {req.buyer_name}!
-
-Listing: {req.listing_title}
-Proposed Price: ₦{req.price}
-
-Review the proposal and respond through the chat. You can accept, counter-offer, or decline.
-
-View Proposal: https://fes-marketplace.netlify.app/chats
-
----
-Campus Connect
-© 2026 Campus Connect · University of Lagos
-        """
-
-        html = build_proposal_created_email(
-            req.seller_name,
-            req.buyer_name,
-            req.listing_title,
-            req.price
+        args = (req.seller_name, req.buyer_name, req.listing_title, req.price)
+        send_smtp_email(
+            to=req.seller_email,
+            subject="📨 New Proposal Received",
+            sender_name=CAMPUS_CONNECT,
+            plain_text=build_proposal_created_text(*args),
+            html=build_proposal_created_email(*args),
         )
-
-        msg.set_content(plain_text)
-        msg.add_alternative(html, subtype="html")
-
-        # Send email
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
-            server.send_message(msg)
 
         print(f"✅ Proposal notification sent to {req.seller_email}")
         return {
@@ -657,45 +510,14 @@ Campus Connect
 def send_invite_sent_email(req: InviteSentRequest):
     """Send email to freelancer when they receive a job invite"""
     try:
-        msg = EmailMessage()
-        msg["Subject"] = "💼 New Job Invite"
-        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
-        msg["To"] = req.freelancer_email
-
-        # Plain-text fallback
-        plain_text = f"""
-Campus Connect - New Job Invite
-
-Hi {req.freelancer_name},
-
-{req.client_name} invited you to a job!
-
-Job: {req.job_title}
-
-You were handpicked for this opportunity. Review the job details and accept or decline the invite.
-
-View Invite: https://fes-marketplace.netlify.app/jobs/invites
-
-Good luck!
-
----
-Campus Connect
-© 2026 Campus Connect · University of Lagos
-        """
-
-        html = build_invite_sent_email(
-            req.freelancer_name,
-            req.client_name,
-            req.job_title
+        args = (req.freelancer_name, req.client_name, req.job_title)
+        send_smtp_email(
+            to=req.freelancer_email,
+            subject="💼 New Job Invite",
+            sender_name=CAMPUS_CONNECT,
+            plain_text=build_invite_sent_text(*args),
+            html=build_invite_sent_email(*args),
         )
-
-        msg.set_content(plain_text)
-        msg.add_alternative(html, subtype="html")
-
-        # Send email
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
-            server.send_message(msg)
 
         print(f"✅ Invite notification sent to {req.freelancer_email}")
         return {
@@ -713,46 +535,14 @@ Campus Connect
 def send_invite_accepted_email(req: InviteAcceptedRequest):
     """Send email to client when freelancer accepts their invite"""
     try:
-        msg = EmailMessage()
-        msg["Subject"] = "🎉 Invite Accepted!"
-        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
-        msg["To"] = req.client_email
-
-        # Plain-text fallback
-        plain_text = f"""
-Campus Connect - Invite Accepted
-
-Great news, {req.client_name}!
-
-{req.freelancer_name} has accepted your job invite for "{req.job_title}"!
-
-What's Next:
-- Start communication to discuss project details
-- Set clear expectations on timeline and deliverables
-- Clarify payment terms
-
-View Job: https://fes-marketplace.netlify.app/jobs
-
-Wishing you a successful collaboration!
-
----
-Campus Connect
-© 2026 Campus Connect · University of Lagos
-        """
-
-        html = build_invite_accepted_email(
-            req.client_name,
-            req.freelancer_name,
-            req.job_title
+        args = (req.client_name, req.freelancer_name, req.job_title)
+        send_smtp_email(
+            to=req.client_email,
+            subject="🎉 Invite Accepted!",
+            sender_name=CAMPUS_CONNECT,
+            plain_text=build_invite_accepted_text(*args),
+            html=build_invite_accepted_email(*args),
         )
-
-        msg.set_content(plain_text)
-        msg.add_alternative(html, subtype="html")
-
-        # Send email
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
-            server.send_message(msg)
 
         print(f"✅ Invite accepted notification sent to {req.client_email}")
         return {
@@ -770,45 +560,14 @@ Campus Connect
 def send_invite_declined_email(req: InviteDeclinedRequest):
     """Send email to client when freelancer declines their invite"""
     try:
-        msg = EmailMessage()
-        msg["Subject"] = "📋 Invite Declined"
-        msg["From"] = formataddr(("Campus Connect", os.getenv("MAIL_FROM")))
-        msg["To"] = req.client_email
-
-        # Plain-text fallback
-        plain_text = f"""
-Campus Connect - Invite Update
-
-Hi {req.client_name},
-
-{req.freelancer_name} has declined your job invite for "{req.job_title}".
-
-Don't worry! You can:
-- Find other qualified freelancers in our marketplace
-- Post your job publicly to receive applications
-
-Freelancers may decline for various reasons like schedule conflicts or skill mismatch. Keep searching for the perfect match!
-
-Find Freelancers: https://fes-marketplace.netlify.app/freelancers
-
----
-Campus Connect
-© 2026 Campus Connect · University of Lagos
-        """
-
-        html = build_invite_declined_email(
-            req.client_name,
-            req.freelancer_name,
-            req.job_title
+        args = (req.client_name, req.freelancer_name, req.job_title)
+        send_smtp_email(
+            to=req.client_email,
+            subject="📋 Invite Declined",
+            sender_name=CAMPUS_CONNECT,
+            plain_text=build_invite_declined_text(*args),
+            html=build_invite_declined_email(*args),
         )
-
-        msg.set_content(plain_text)
-        msg.add_alternative(html, subtype="html")
-
-        # Send email
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
-            server.send_message(msg)
 
         print(f"✅ Invite declined notification sent to {req.client_email}")
         return {
@@ -826,186 +585,47 @@ Campus Connect
 # OTP EMAIL
 # =========================================================
 
-def build_otp_email_html(otp: str) -> str:
-    """Build professional HTML email for OTP"""
-    return f"""
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Campus Connect Verification</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f4f4f4;">
-    <table role="presentation" style="width: 100%; border-collapse: collapse; background-color: #f4f4f4;" cellpadding="0" cellspacing="0">
-        <tr>
-            <td align="center" style="padding: 40px 20px;">
-                <table role="presentation" style="max-width: 600px; width: 100%; border-collapse: collapse; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);" cellpadding="0" cellspacing="0">
+def _sendgrid_error_detail(e: Exception) -> str:
+    """Turn a SendGrid failure into a message the client can act on."""
+    status_code = getattr(e, "status_code", None)
+    body = getattr(e, "body", b"") or b""
+    if isinstance(body, bytes):
+        body = body.decode(errors="ignore")
+    error = f"{e} {body}".lower()
 
-                    <!-- Header -->
-                    <tr>
-                        <td style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 40px 30px; text-align: center;">
-                            <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 700; letter-spacing: -0.5px;">
-                                Campus Connect
-                            </h1>
-                            <p style="margin: 8px 0 0; color: rgba(255, 255, 255, 0.9); font-size: 14px;">
-                                Email Verification
-                            </p>
-                        </td>
-                    </tr>
-
-                    <!-- Content -->
-                    <tr>
-                        <td style="padding: 40px 30px;">
-                            <h2 style="margin: 0 0 16px; color: #1a1a1a; font-size: 24px; font-weight: 600;">
-                                Verify Your Email
-                            </h2>
-                            <p style="margin: 0 0 24px; color: #666666; font-size: 16px; line-height: 1.6;">
-                                Use the verification code below to verify your email:
-                            </p>
-
-                            <!-- OTP Box -->
-                            <table role="presentation" style="width: 100%; border-collapse: collapse; margin: 30px 0;" cellpadding="0" cellspacing="0">
-                                <tr>
-                                    <td align="center">
-                                        <div style="display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px 40px; border-radius: 10px; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);">
-                                            <span style="font-size: 36px; font-weight: 700; color: #ffffff; letter-spacing: 8px; font-family: 'Courier New', monospace;">
-                                                {otp}
-                                            </span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- Info Box -->
-                            <table role="presentation" style="width: 100%; border-collapse: collapse; margin: 30px 0; background-color: #f8f9fa; border-radius: 8px; padding: 20px;" cellpadding="0" cellspacing="0">
-                                <tr>
-                                    <td>
-                                        <p style="margin: 0 0 12px; color: #495057; font-size: 14px; line-height: 1.6;">
-                                            <strong>⏱️ Valid for 5 minutes</strong>
-                                        </p>
-                                        <p style="margin: 0; color: #6c757d; font-size: 13px; line-height: 1.5;">
-                                            If you didn't request this code, please ignore this email. Your account is secure.
-                                        </p>
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- Security Notice -->
-                            <div style="margin-top: 30px; padding: 16px; background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">
-                                <p style="margin: 0; color: #856404; font-size: 13px; line-height: 1.5;">
-                                    <strong>🔒 Security Tip:</strong> Never share this code with anyone. Campus Connect staff will never ask for your verification code.
-                                </p>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- Footer -->
-                    <tr>
-                        <td style="padding: 30px; background-color: #f8f9fa; text-align: center; border-top: 1px solid #e9ecef;">
-                            <p style="margin: 0 0 8px; color: #6c757d; font-size: 13px;">
-                                This is an automated message from Campus Connect
-                            </p>
-                            <p style="margin: 0; color: #adb5bd; font-size: 12px;">
-                                © 2026 Campus Connect. All rights reserved.
-                            </p>
-                        </td>
-                    </tr>
-
-                </table>
-            </td>
-        </tr>
-    </table>
-</body>
-</html>
-"""
+    if status_code == 401 or "api key" in error:
+        return "SendGrid authentication failed. Check your API key."
+    if status_code == 403 or "from email" in error or "verified" in error:
+        return "Sender email not verified in SendGrid. Please verify your sender identity."
+    return f"Failed to send email: {e}"
 
 
 @app.post("/send_email_otp", dependencies=[Security(verify_api_key)])
 def send_email_otp(req: SendOtpRequest):
+    otp = str(secrets.randbelow(900000) + 100000)  # 6 digits
+    OTP_STORE[req.email] = {
+        "otp": otp,
+        "expires_at": time.time() + OTP_TTL_SECONDS,
+    }
+
     try:
-        # Validate SendGrid configuration
-        if not SENDGRID_API_KEY:
-            raise HTTPException(
-                status_code=500,
-                detail="SendGrid API key not configured"
-            )
-
-        if not SENDGRID_FROM_EMAIL:
-            raise HTTPException(
-                status_code=500,
-                detail="SendGrid from email not configured"
-            )
-
-        # Generate OTP
-        otp = str(random.randint(100000, 999999))
-        expires_at = time.time() + 300  # 5 minutes
-
-        OTP_STORE[req.email] = {
-            "otp": otp,
-            "expires_at": expires_at,
-        }
-
-        # Plain text version
-        plain_text = f"""
-FES CONNECT - EMAIL VERIFICATION
-================================
-
-Your verification code is:
-
-    {otp}
-
-This code expires in 5 minutes.
-
-If you didn't request this code, please ignore this email.
-
----
-FES Connect Team
-© 2025 FES Connect. All rights reserved.
-        """
-
-        # Create SendGrid message
-        message = Mail(
-            from_email=Email(SENDGRID_FROM_EMAIL, SENDGRID_FROM_NAME),
-            to_emails=To(req.email),
+        response = send_sendgrid_email(
+            to=req.email,
             subject="Your FES Connect Verification Code",
-            plain_text_content=Content("text/plain", plain_text),
-            html_content=Content("text/html", build_otp_email_html(otp))
+            plain_text=build_otp_text(otp),
+            html=build_otp_email(otp),
         )
-
-        # Send email via SendGrid
-        sg = SendGridAPIClient(SENDGRID_API_KEY)
-        response = sg.send(message)
-
-        print(f"✅ OTP sent to {req.email} via SendGrid")
-        print(f"   Status Code: {response.status_code}")
-        print(f"   OTP: {otp} (Debug only - remove in production)")
-
-        return {
-            "status": "otp_sent",
-            "email": req.email,
-            "message": "Verification code sent successfully"
-        }
-
     except Exception as e:
+        OTP_STORE.pop(req.email, None)
         print(f"❌ SendGrid Error: {e}")
+        raise HTTPException(status_code=500, detail=_sendgrid_error_detail(e))
 
-        # Provide helpful error messages
-        if "API key" in str(e).lower():
-            raise HTTPException(
-                status_code=500,
-                detail="SendGrid authentication failed. Check your API key."
-            )
-        elif "from email" in str(e).lower() or "verified" in str(e).lower():
-            raise HTTPException(
-                status_code=500,
-                detail="Sender email not verified in SendGrid. Please verify your sender identity."
-            )
-        else:
-            raise HTTPException(
-                status_code=500,
-                detail=f"Failed to send email: {str(e)}"
-            )
+    print(f"✅ OTP sent to {req.email} via SendGrid (status {response.status_code})")
+    return {
+        "status": "otp_sent",
+        "email": req.email,
+        "message": "Verification code sent successfully"
+    }
 
 
 @app.post("/verify_email_otp", dependencies=[Security(verify_api_key)])
