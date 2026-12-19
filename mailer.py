@@ -23,11 +23,10 @@ SMTP_PORT = 465
 SMTP_TIMEOUT_SECONDS = 30
 
 
-def _env(name: str) -> str:
-    value = os.getenv(name)
-    if not value:
-        raise RuntimeError(f"{name} missing")
-    return value
+def _require_env(*names: str) -> None:
+    for name in names:
+        if not os.getenv(name):
+            raise RuntimeError(f"{name} missing")
 
 
 def send_smtp_email(
@@ -45,7 +44,8 @@ def send_smtp_email(
     to: defaults to our own MAIL_FROM address (used when recipients are in bcc).
     attachments: (file_bytes, mime_type, filename) tuples.
     """
-    mail_from = _env("MAIL_FROM")
+    _require_env("MAIL_FROM", "MAIL_USER", "MAIL_PASSWORD")
+    mail_from = os.getenv("MAIL_FROM")
 
     msg = EmailMessage()
     msg["Subject"] = subject
@@ -62,17 +62,18 @@ def send_smtp_email(
         msg.add_attachment(file_bytes, maintype=maintype, subtype=subtype, filename=filename)
 
     with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=SMTP_TIMEOUT_SECONDS) as server:
-        server.login(_env("MAIL_USER"), _env("MAIL_PASSWORD"))
+        server.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASSWORD"))
         server.send_message(msg)
 
 
 def send_sendgrid_email(*, to: str, subject: str, plain_text: str, html: str):
     """Send an HTML email with a plain-text fallback through SendGrid. Returns the SendGrid response."""
+    _require_env("SENDGRID_API_KEY", "SENDGRID_FROM_EMAIL", "SENDGRID_FROM_NAME")
     message = Mail(
-        from_email=Email(_env("SENDGRID_FROM_EMAIL"), _env("SENDGRID_FROM_NAME")),
+        from_email=Email(os.getenv("SENDGRID_FROM_EMAIL"), os.getenv("SENDGRID_FROM_NAME")),
         to_emails=To(to),
         subject=subject,
         plain_text_content=Content("text/plain", plain_text),
         html_content=Content("text/html", html),
     )
-    return SendGridAPIClient(_env("SENDGRID_API_KEY")).send(message)
+    return SendGridAPIClient(os.getenv("SENDGRID_API_KEY")).send(message)
